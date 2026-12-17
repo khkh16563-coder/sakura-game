@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script src="https://unpkg.com"></script>
+<style>
+*{margin:0;padding:0;user-select:none}body,html{width:100%;height:100%;overflow:hidden;background:#87CEEB;font-family:sans-serif}
+#w{position:fixed;inset:0}@media(orientation:portrait){#w{width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;left:100vw}}
+canvas{width:100%;height:100%;display:block}
+.ui{position:absolute;z-index:9;display:flex;justify-content:space-between;left:8px;right:8px;pointer-events:none}
+#t{top:6px}#b{bottom:12px;align-items:flex-end}
+.bx{background:rgba(0,0,0,.72);color:#fff;padding:5px 9px;border-radius:10px;pointer-events:auto;font-size:11px}
+input{padding:3px 5px;border-radius:4px;border:0;width:82px;font-size:11px}
+button{padding:3px 7px;border-radius:4px;border:0;background:#ff4081;color:#fff;font-weight:bold;font-size:11px}
+#j{width:82px;height:82px;background:rgba(255,255,255,.3);border:2px solid #fff;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
+#k{width:32px;height:32px;background:#ff4081;border-radius:50%;position:absolute;top:23px;left:23px}
+.bt{width:44px;height:44px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:9px;font-weight:bold;pointer-events:auto;margin-left:4px}
+</style>
+</head>
+<body onclick="document.documentElement.requestFullscreen?.().catch(()=>{})">
+<div id="w"><canvas id="c"></canvas>
+<div id="t" class="ui">
+<div class="bx">ID: <b id="id" style="color:#0f8" onclick="cp()">...</b> | <b style="color:#ffeb3b">¥<span id="mn">10000</span></b>
+<div style="margin-top:3px"><input id="fid" placeholder="ID មិត្តភក្តិ"><button onclick="addF()">អេតលេង</button> <span id="st" style="color:#0f8"></span></div></div>
+<div class="bx"><div id="ch" style="height:28px;overflow-y:auto;color:#8f8;width:165px">សូមស្វាគមន៍មកកាន់ Sakura Town!</div>
+<input id="in" placeholder="និយាយ..." style="width:120px"><button onclick="msg()">ផ្ញើ</button></div>
+</div>
+<div id="b" class="ui"><div id="j"><div id="k"></div></div><div>
+<button class="bt" style="background:#00c853;display:none" id="bBuy" onclick="buy()">ទិញ<br>BUY</button>
+<button class="bt" style="background:#ff0050" onclick="p.dn=!p.dn">រាំ<br>TikTok</button>
+<button class="bt" style="background:#2196F3" onclick="tCar()">ជិះឡាន</button>
+<button class="bt" style="background:#E91E63" onclick="p.cl=(p.cl+1)%4">ប្តូរឈុត</button>
+<button class="bt" style="background:#FF9800" onclick="p.fl=!p.fl;p.z=p.fl?40:0">ហោះ</button>
+<button class="bt" style="background:#4CAF50" onclick="if(!p.z)p.vz=8">លោត</button>
+</div></div></div>
+<script>
+var c=document.getElementById('c'),x=c.getContext('2d'),P=0;
+function rs(){P=innerHeight>innerWidth;c.width=P?innerHeight:innerWidth;c.height=P?innerWidth:innerHeight}onresize=rs;rs();
+var myId='SK'+Math.floor(1000+Math.random()*9000);document.getElementById('id').innerText=myId;
+var cs=['#8e1b2d','#1e3f66','#ff69b4','#ffffff'],money=10000;
+var p={x:400,y:420,z:0,vz:0,d:1,cl:0,cr:0,fl:0,dn:0},cr={x:500,y:450,col:'#ff1744'},fr={on:0,x:440,y:420,z:0,cl:1,dn:0,id:''},mx=0,my=0,tk=0,nearShop=0;
+
+var cl=null;
+try{
+cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+cl.on('connect',()=>cl.subscribe('sk_town_'+myId));
+cl.on('message',(t,m)=>{var d=JSON.parse(m.toString());if(d.t=='j'){fr.on=1;fr.id=d.id;document.getElementById('st').innerText='ជាមួយ '+d.id;send('m')}else if(d.t=='m'){fr.on=1;fr.id=d.id;fr.x=d.x;fr.y=d.y;fr.z=d.z;fr.cl=d.cl;fr.dn=d.dn}else if(d.t=='c')addC(d.id,d.m)});
+}catch(e){}
+function send(t,m){if(cl&&cl.connected&&fr.id){var px=p.cr?cr.x:p.x,py=p.cr?cr.y:p.y;cl.publish('sk_town_'+fr.id,JSON.stringify({t:t,id:myId,x:px,y:py,z:p.z,cl:p.cl,dn:p.dn,m:m||''}))}}
+function addF(){var v=document.getElementById('fid').value.trim().toUpperCase();if(v&&v!=myId){fr.on=1;fr.id=v;document.getElementById('st').innerText='ជាមួយ '+v;send('j')}}
+function cp(){navigator.clipboard?.writeText(myId);alert('ID: '+myId)}
+function msg(){var v=document.getElementById('in');if(v.value){addC('អ្នក',v.value);send('c',v.value);v.value=''}}
+function addC(s,t){var b=document.getElementById('ch');b.innerHTML+='<div><b>'+s+':</b> '+t+'</div>';b.scrollTop=b.scrollHeight}
+function tCar(){if(!p.cr&&Math.hypot(p.x-cr.x,p.y-cr.y)<70){p.cr=1;p.fl=p.dn=0}else if(p.cr){p.cr=0;p.x=cr.x-40;p.y=cr.y}}
+function buy(){
+if(nearShop==1&&money>=2000){money-=2000;var cols=['#00e5ff','#ffea00','#d500f9','#ff1744'];cr.col=cols[Math.floor(Math.random()*4)];addC('ហាងឡាន','បានទិញឡានស្ព័រថ្មី! (-¥2000)')}
+if(nearShop==2&&money>=500){money-=500;addC('ហាងនំ','បានទិញនំខេកឆ្ងាញ់! (-¥500)')}
+document.getElementById('mn').innerText=money;
+}
+
+var j=document.getElementById('j'),k=document.getElementById('k');
+j.ontouchmove=e=>{e.preventDefault();var r=j.getBoundingClientRect(),t=e.touches[0],dx=t.clientX-r.left-41,dy=t.clientY-r.top-41;if(P){var z=dx;dx=dy;dy=-z}var d=Math.min(Math.hypot(dx,dy),24),a=Math.atan2(dy,dx);k.style.transform='translate('+(Math.cos(a)*d)+'px,'+(Math.sin(a)*d)+'px)';mx=Math.cos(a)*d/24;my=Math.sin(a)*d/24;if(mx>.1)p.d=1;if(mx<-.1)p.d=-1;p.dn=0};
+j.ontouchend=()=>{mx=my=0;k.style.transform='translate(0,0)'};
+
+function sakuraChar(px,py,pz,dr,col,lb,dn,mv,girl){
+var dy=py-pz-(dn?Math.abs(Math.sin(tk*2))*6:0),sw=dn?Math.sin(tk*2)*12:(mv?Math.sin(tk)*6:0);
+x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(px,py,14,4,0,0,7);x.fill();
+// ជើង & ស្រោមជើងសិស្សជប៉ុន
+x.fillStyle='#ffdbac';x.fillRect(px-5,dy-18+sw*.4,4,10);x.fillRect(px+1,dy-18-sw*.4,4,10);
+x.fillStyle='#222';x.fillRect(px-5,dy-9+sw*.4,4,9);x.fillRect(px+1,dy-9-sw*.4,4,9);
+// សំពត់ក្រឡាការ៉ូ ឬខោ
+x.fillStyle=girl?'#b71c1c':'#263238';
+if(girl){x.beginPath();x.moveTo(px-8,dy-26);x.lineTo(px+8,dy-26);x.lineTo(px+12,dy-16);x.lineTo(px-12,dy-16);x.fill()}else x.fillRect(px-7,dy-26,14,10);
+// អាវធំសិស្ស Sakura
+x.fillStyle=col;x.fillRect(px-8,dy-40,16,15);
+x.fillStyle='#fff';x.beginPath();x.moveTo(px-3,dy-40);x.lineTo(px,dy-33);x.lineTo(px+3,dy-40);x.fill();
+x.fillStyle='#ffdbac';x.fillRect(px-11,dy-38+sw,3,11);x.fillRect(px+8,dy-38-sw,3,11);
+// សក់វែង & ក្បាល Anime
+if(girl){x.fillStyle='#4e342e';x.fillRect(px-11,dy-53,22,22)}
+x.fillStyle='#ffdbac';x.beginPath();x.arc(px,dy-49,9.5,0,7);x.fill();
+x.fillStyle='#111';x.beginPath();x.arc(px-3+dr*2,dy-49,1.8,0,7);x.arc(px+3+dr*2,dy-49,1.8,0,7);x.fill();
+x.fillStyle='#4e342e';x.beginPath();x.arc(px,dy-52,10,3.14,7);x.fill();
+if(dn){x.strokeStyle=tk%1>.5?'#0ff':'#f05';x.lineWidth=2;x.beginPath();x.ellipse(px,py,19,6,0,0,7);x.stroke()}
+x.fillStyle='#fff';x.font='bold 10px sans-serif';x.textAlign='center';x.fillText(lb,px,dy-62);
+}
+
+var fc=0;
+setInterval(()=>{
+tk+=.2;fc++;var w=c.width,h=c.height,s=p.cr?5:3,mv=(mx||my);
+if(mv){
+if(p.cr){cr.x=Math.max(50,Math.min(1550,cr.x+mx*s));cr.y=Math.max(240,Math.min(850,cr.y+my*s))}
+else{p.x=Math.max(30,Math.min(1570,p.x+mx*s));p.y=Math.max(240,Math.min(850,p.y+my*s))}
+if(fc%3==0)send('m');
+}
+if(!p.fl&&(p.z>0||p.vz)){p.z+=p.vz;p.vz-=.6;if(p.z<0)p.z=p.vz=0}
+
+// កាមេរ៉ាដើរតាមតួអង្គគ្រប់ទីកន្លែង
+var focusX=p.cr?cr.x:p.x,focusY=p.cr?cr.y:p.y;
+var camX=Math.max(0,Math.min(1600-w,focusX-w/2));
+var camY=Math.max(0,Math.min(900-h,focusY-h/2));
+
+// ពិនិត្យជិតហាងលក់ឡាន ឬហាងនំ
+nearShop=0;
+if(Math.hypot(focusX-880,focusY-290)<90)nearShop=1;
+if(Math.hypot(focusX-1320,focusY-290)<90)nearShop=2;
+document.getElementById('bBuy').style.display=nearShop?'inline-block':'none';
+
+x.save();x.translate(-camX,-camY);
+// មេឃ & វាលស្មៅធំ 1600x900
+x.fillStyle='#87CEEB';x.fillRect(0,0,1600,240);
+x.fillStyle='#66bb6a';x.fillRect(0,240,1600,660);
+// ផ្លូវថ្នល់កៅស៊ូជុំវិញទីក្រុង
+x.fillStyle='#455a64';x.fillRect(0,440,1600,65);x.fillRect(700,240,65,660);
+x.strokeStyle='#fff';x.setLineDash([20,20]);x.beginPath();x.moveTo(0,472);x.lineTo(1600,472);x.stroke();x.setLineDash([]);
+
+// ១. សាលារៀន SAKURA HIGH SCHOOL (X: 150)
+x.fillStyle='#fff0f5';x.fillRect(150,110,320,130);
+x.fillStyle='#ff69b4';x.fillRect(135,90,350,22);
+x.fillStyle='#fff';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText('SAKURA HIGH SCHOOL',310,105);
+x.fillStyle='#81d4fa';for(var i=0;i<5;i++){x.fillRect(175+i*56,135,34,26);if(i!=2)x.fillRect(175+i*56,180,34,26)}
+x.fillStyle='#8d6e63';x.fillRect(287,180,44,60);
+
+// ២. ហាងលក់ឡាន CAR DEALERSHIP (X: 800)
+x.fillStyle='#e3f2fd';x.fillRect(800,140,180,100);
+x.fillStyle='#1976d2';x.fillRect(790,120,200,22);
+x.fillStyle='#fff';x.fillText('CAR SHOP (ទិញឡាន ¥2000)',890,135);
+// ឡានតាំងលក់
+x.fillStyle='#00e5ff';x.fillRect(920,255,55,15);x.fillStyle='#111';x.beginPath();x.arc(932,270,6,0,7);x.arc(962,270,6,0,7);x.fill();
+
+// ៣. ហាងនំខេក CAKE CAFE (X: 1220)
+x.fillStyle='#fff8e1';x.fillRect(1220,140,180,100);
+x.fillStyle='#ff5252';x.fillRect(1210,120,200,22);
+x.fillStyle='#fff';x.fillText('CAKE CAFE (ទិញនំ ¥500)',1310,135);
+x.fillStyle='#f48fb1';x.fillRect(1250,210,90,30);
+
+// ដើមផ្កាសាគូរ៉ាតាមផ្លូវ
+[100,520,650,1050,1450].forEach(tx=>{x.fillStyle='#5d4037';x.fillRect(tx-5,195,10,45);x.fillStyle='#ffb7c5';x.beginPath();x.arc(tx,185,28,0,7);x.arc(tx-18,195,18,0,7);x.arc(tx+18,195,18,0,7);x.fill()});
+
+// ឡានរបស់អ្នក
+x.fillStyle=cr.col;x.fillRect(cr.x-32,cr.y-17,64,17);x.fillStyle='#e3f2fd';x.fillRect(cr.x-16,cr.y-29,32,12);
+x.fillStyle='#111';x.beginPath();x.arc(cr.x-18,cr.y,7,0,7);x.arc(cr.x+18,cr.y,7,0,7);x.fill();
+
+// តួអង្គ NPC ក្នុងទីក្រុង
+sakuraChar(240+Math.sin(tk*.15)*60,290,0,1,'#8e1b2d','សិស្សស្រី',0,1,1);
+sakuraChar(600,420+Math.cos(tk*.15)*50,0,-1,'#1e3f66','សិស្សប្រុស',0,1,0);
+sakuraChar(860,255,0,-1,'#1976d2','អ្នកលក់ឡាន',0,0,1);
+sakuraChar(1300,255,0,-1,'#2e7d32','អ្នកលក់នំ',0,0,1);
+
+// តួអង្គអ្នក និងមិត្តភក្តិ
+if(!p.cr)sakuraChar(p.x,p.y,p.z,p.d,cs[p.cl],'អ្នក ('+myId+')',p.dn,mv,1);
+if(fr.on)sakuraChar(fr.x,fr.y,fr.z,1,cs[fr.cl],fr.id,fr.dn,1,0);
+x.restore();
+},30);
+</script>
+</body>
+  </html>
+  
