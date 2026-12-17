@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script src="https://unpkg.com"></script>
+<style>
+*{margin:0;padding:0;user-select:none}body,html{width:100%;height:100%;overflow:hidden;background:#87CEEB;font-family:sans-serif}
+#w{position:fixed;inset:0}@media(orientation:portrait){#w{width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;left:100vw}}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.ui{position:absolute;z-index:9;display:flex;justify-content:space-between;left:8px;right:8px;pointer-events:none}
+#t{top:6px}#b{bottom:10px;align-items:flex-end}
+.bx{background:rgba(0,0,0,.72);color:#fff;padding:5px 8px;border-radius:9px;pointer-events:auto;font-size:10px}
+input{padding:2px 5px;border-radius:4px;border:0;width:72px;font-size:10px}
+button{padding:3px 6px;border-radius:4px;border:0;background:#ff4081;color:#fff;font-weight:bold;font-size:10px}
+#j{width:76px;height:76px;background:rgba(255,255,255,.3);border:2px solid #fff;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
+#k{width:28px;height:28px;background:#ff4081;border-radius:50%;position:absolute;top:22px;left:22px}
+.bt{width:41px;height:41px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:9px;font-weight:bold;pointer-events:auto;margin-left:3px}
+</style>
+</head>
+<body onclick="document.documentElement.requestFullscreen?.().catch(()=>{})">
+<div id="w"><canvas id="c"></canvas>
+<div id="t" class="ui">
+<div class="bx">ID: <b id="id" style="color:#0f8" onclick="cp()">...</b> | <b style="color:#ffeb3b">¥<span id="mn">10000</span></b> | <span id="tm">☀️ 08:00 រៀន</span>
+<div style="margin-top:3px"><input id="fid" placeholder="ID មិត្តភក្តិ"><button onclick="addF()">អេត</button> <button style="background:#00c853" onclick="px=py=0">ទីតាំងខ្ញុំ</button></div></div>
+<div class="bx"><div id="ch" style="height:26px;overflow-y:auto;color:#8f8;width:150px">អូសអេក្រង់ដើម្បីមើល Map!</div>
+<input id="in" placeholder="និយាយ..." style="width:105px"><button onclick="msg()">ផ្ញើ</button></div>
+</div>
+<div id="b" class="ui"><div id="j"><div id="k"></div></div><div>
+<button class="bt" style="background:#00c853;display:none" id="bA" onclick="act()">ចូល/ទិញ</button>
+<button class="bt" style="background:#d50000" onclick="atk()">វៃ<br>FIGHT</button>
+<button class="bt" style="background:#ff0050" onclick="p.dn=!p.dn">រាំ<br>TikTok</button>
+<button class="bt" style="background:#2196F3" onclick="veh()">ឡាន/<br>ម៉ូតូ</button>
+<button class="bt" style="background:#E91E63" onclick="p.cl=(p.cl+1)%5">ប្តូរឈុត</button>
+<button class="bt" style="background:#FF9800" onclick="p.fl=!p.fl;p.z=p.fl?40:0">ហោះ</button>
+<button class="bt" style="background:#4CAF50" onclick="if(!p.z)p.vz=8">លោត</button>
+</div></div></div>
+<script>
+var c=document.getElementById('c'),x=c.getContext('2d'),P=0;
+function rs(){P=innerHeight>innerWidth;c.width=P?innerHeight:innerWidth;c.height=P?innerWidth:innerHeight}onresize=rs;rs();
+var myId='SK'+Math.floor(1000+Math.random()*9000);document.getElementById('id').innerText=myId;
+var cs=['#8e1b2d','#1e3f66','#ff69b4','#fff','#6a1b9a'],mn=10000,gt=8,inS=0,aT=0;
+var p={x:450,y:580,z:0,vz:0,d:1,cl:0,vh:0,fl:0,dn:0,ht:0},cr={x:560,y:620,c:'#ff1744'},mt={x:340,y:620};
+var bs={x:1850,y:950,hp:100,ht:0},fr={on:0,x:480,y:580,z:0,cl:1,dn:0,id:''},mx=0,my=0,tk=0,px=0,py=0,dg=0,lx=0,ly=0;
+c.ontouchstart=e=>{var t=e.touches[0];dg=1;lx=t.clientX;ly=t.clientY};
+c.ontouchmove=e=>{if(!dg)return;var t=e.touches[0],dx=t.clientX-lx,dy=t.clientY-ly;if(P){var z=dx;dx=dy;dy=-z}px-=dx;py-=dy;lx=t.clientX;ly=t.clientY};
+c.ontouchend=()=>dg=0;
+var cl=null;try{cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt');cl.on('connect',()=>cl.subscribe('sk_l_'+myId));cl.on('message',(t,m)=>{var d=JSON.parse(m.toString());if(d.t=='j'){fr.on=1;fr.id=d.id;snd('m')}else if(d.t=='m'){fr.on=1;fr.id=d.id;fr.x=d.x;fr.y=d.y;fr.z=d.z;fr.cl=d.cl;fr.dn=d.dn}else if(d.t=='c')adC(d.id,d.m)})}catch(e){}
+function snd(t,m){if(cl&&cl.connected&&fr.id){var x0=p.vh==1?cr.x:(p.vh==2?mt.x:p.x),y0=p.vh==1?cr.y:(p.vh==2?mt.y:p.y);cl.publish('sk_l_'+fr.id,JSON.stringify({t:t,id:myId,x:x0,y:y0,z:p.z,cl:p.cl,dn:p.dn,m:m||''}))}}
+function addF(){var v=document.getElementById('fid').value.trim().toUpperCase();if(v&&v!=myId){fr.on=1;fr.id=v;adC('ប្រព័ន្ធ','អេត '+v+' ហើយ!');snd('j')}}
+function cp(){navigator.clipboard?.writeText(myId);alert('ID: '+myId)}
+function msg(){var v=document.getElementById('in');if(v.value){adC('អ្នក',v.value);snd('c',v.value);v.value=''}}
+function adC(s,t){var b=document.getElementById('ch');b.innerHTML+='<div><b>'+s+':</b> '+t+'</div>';b.scrollTop=b.scrollHeight}
+function veh(){if(p.vh){p.x=(p.vh==1?cr.x:mt.x)-40;p.y=p.vh==1?cr.y:mt.y;p.vh=0;return}if(Math.hypot(p.x-cr.x,p.y-cr.y)<65){p.vh=1;p.fl=p.dn=0}else if(Math.hypot(p.x-mt.x,p.y-mt.y)<65){p.vh=2;p.fl=p.dn=0}}
+function atk(){p.ht=8;p.dn=0;if(Math.hypot(p.x-bs.x,p.y-bs.y)<80&&bs.hp>0){bs.hp-=20;bs.ht=8;adC('សង្វៀន','វៃត្រូវ! HP:'+bs.hp);if(bs.hp<=0){mn+=3000;adC('ឈ្នះ','+¥3000');setTimeout(()=>bs.hp=100,5000)}}}
+function act(){
+if(aT==1){inS=1;p.x=350;p.y=360;px=py=0}else if(aT==2){inS=0;p.x=450;p.y=460;px=py=0}
+else if(aT==3){mn+=500;adC('រៀន','រៀនចប់! +¥500')}else if(aT==4&&mn>=1500){mn-=1500;p.cl=(p.cl+1)%5;adC('ហាង','ទិញឈុតថ្មី!')}
+else if(aT==5&&mn>=500){mn-=500;adC('ហាងនំ','ទិញនំខេក!')}else if(aT==6&&mn>=2500){mn-=2500;cr.c=['#00e5ff','#ffea00','#d500f9','#ff1744'][Math.floor(Math.random()*4)];adC('ហាងឡាន','ទិញឡានថ្មី!')}
+}
+var j=document.getElementById('j'),k=document.getElementById('k');
+j.ontouchmove=e=>{e.preventDefault();var r=j.getBoundingClientRect(),t=e.touches[0],dx=t.clientX-r.left-38,dy=t.clientY-r.top-38;if(P){var z=dx;dx=dy;dy=-z}var d=Math.min(Math.hypot(dx,dy),22),a=Math.atan2(dy,dx);k.style.transform='translate('+(Math.cos(a)*d)+'px,'+(Math.sin(a)*d)+'px)';mx=Math.cos(a)*d/22;my=Math.sin(a)*d/22;if(mx>.1)p.d=1;if(mx<-.1)p.d=-1;p.dn=0;px=py=0};
+j.ontouchend=()=>{mx=my=0;k.style.transform='translate(0,0)'};
+function ch(qx,qy,qz,dr,col,lb,dn,mv,gl,ht){
+var dy=qy-qz-(dn?Math.abs(Math.sin(tk*2))*6:0),sw=dn?Math.sin(tk*2)*12:(mv?Math.sin(tk)*6:0);
+x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(qx,qy,14,4,0,0,7);x.fill();
+x.fillStyle='#ffdbac';x.fillRect(qx-5,dy-18+sw*.4,4,10);x.fillRect(qx+1,dy-18-sw*.4,4,10);
+x.fillStyle='#222';x.fillRect(qx-5,dy-9+sw*.4,4,9);x.fillRect(qx+1,dy-9-sw*.4,4,9);
+x.fillStyle=gl?'#b71c1c':'#263238';if(gl){x.beginPath();x.moveTo(qx-8,dy-26);x.lineTo(qx+8,dy-26);x.lineTo(qx+12,dy-16);x.lineTo(qx-12,dy-16);x.fill()}else x.fillRect(qx-7,dy-26,14,10);
+x.fillStyle=col;x.fillRect(qx-8,dy-40,16,15);
+x.fillStyle='#ffdbac';x.fillRect(qx-11,dy-38+sw,3,11);x.fillRect(qx+8+(ht?dr*12:0),dy-38-sw,ht?12:3,11);
+if(gl){x.fillStyle='#4e342e';x.fillRect(qx-11,dy-53,22,22)}
+x.fillStyle='#ffdbac';x.beginPath();x.arc(qx,dy-49,9.5,0,7);x.fill();
+x.fillStyle='#111';x.beginPath();x.arc(qx-3+dr*2,dy-49,1.8,0,7);x.arc(qx+3+dr*2,dy-49,1.8,0,7);x.fill();
+x.fillStyle='#4e342e';x.beginPath();x.arc(qx,dy-52,10,3.14,7);x.fill();
+if(dn){x.strokeStyle=tk%1>.5?'#0ff':'#f05';x.lineWidth=2;x.beginPath();x.ellipse(qx,qy,19,6,0,0,7);x.stroke()}
+x.fillStyle='#fff';x.font='bold 10px sans-serif';x.textAlign='center';x.fillText(lb,qx,dy-62);
+}
+var fc=0;
+setInterval(()=>{
+tk+=.2;fc++;if(p.ht>0)p.ht--;if(bs.ht>0)bs.ht--;
+if(fc%60==0){gt=(gt+1)%24;var hr=(gt<10?'0':'')+gt+':00',ac=gt>=8&&gt<12?'រៀន':(gt>=12&&gt<14?'ចេញលេង':(gt>=18||gt<6?'យប់/លក់ដូរ':'ដើរលេង'));document.getElementById('tm').innerText=(gt>=18||gt<6?'🌙 ':'☀️ ')+hr+' '+ac}
+document.getElementById('mn').innerText=mn;
+var w=c.width,h=c.height,sp=p.vh==1?6:(p.vh==2?5.2:3.2),mv=(mx||my);
+if(mv){
+if(inS){p.x=Math.max(120,Math.min(680,p.x+mx*3));p.y=Math.max(180,Math.min(430,p.y+my*3))}
+else if(p.vh==1){cr.x=Math.max(50,Math.min(2350,cr.x+mx*sp));cr.y=Math.max(360,Math.min(1350,cr.y+my*sp))}
+else if(p.vh==2){mt.x=Math.max(40,Math.min(2360,mt.x+mx*sp));mt.y=Math.max(360,Math.min(1360,mt.y+my*sp))}
+else{p.x=Math.max(30,Math.min(2370,p.x+mx*sp));p.y=Math.max(360,Math.min(1370,p.y+my*sp))}
+if(fc%3==0)snd('m');
+}
+if(!p.vh&&!p.fl&&(p.z>0||p.vz)){p.z+=p.vz;p.vz-=.6;if(p.z<0)p.z=p.vz=0}
+aT=0;var bA=document.getElementById('bA');
+if(inS){if(Math.hypot(p.x-350,p.y-420)<60){aT=2;bA.innerText='ចេញក្រៅ'}else if(Math.hypot(p.x-300,p.y-270)<70){aT=3;bA.innerText='រៀន+¥'}}
+else if(!p.vh){if(Math.hypot(p.x-450,p.y-390)<65){aT=1;bA.innerText='ចូលសាលា'}else if(Math.hypot(p.x-1050,p.y-390)<75){aT=4;bA.innerText='ទិញឈុត'}else if(Math.hypot(p.x-1450,p.y-390)<75){aT=5;bA.innerText='ទិញនំ'}else if(Math.hypot(p.x-1950,p.y-390)<80){aT=6;bA.innerText='ទិញឡាន'}}
+bA.style.display=aT?'inline-block':'none';
+x.save();
+if(inS){
+x.fillStyle='#ffe0b2';x.fillRect(0,0,w,h);x.fillStyle='#d7ccc8';x.fillRect(100,150,600,300);x.fillStyle='#1b5e20';x.fillRect(260,155,180,55);x.fillStyle='#fff';x.fillText('ថ្នាក់រៀន SAKURA',350,185);
+[220,340,460].forEach(dx=>{x.fillStyle='#8d6e63';x.fillRect(dx,260,55,22);x.fillRect(dx,330,55,22)});
+ch(470,210,0,-1,'#1e3f66','អ្នកគ្រូបង្រៀន',0,0,1);ch(245,275,0,1,'#8e1b2d','សិស្សរៀន',0,0,1);ch(485,345,0,-1,'#1e3f66','សិស្សរៀន',0,0,0);
+ch(p.x,p.y,p.z,p.d,cs[p.cl],'អ្នក ('+myId+')',p.dn,mv,1,p.ht);
+}else{
+var fx=p.vh==1?cr.x:(p.vh==2?mt.x:p.x),fy=p.vh==1?cr.y:(p.vh==2?mt.y:p.y);
+var cx=Math.max(0,Math.min(2400-w,fx-w/2+px)),cy=Math.max(0,Math.min(1400-h,fy-h/2+py));
+x.translate(-cx,-cy);var nt=(gt>=18||gt<6);
+x.fillStyle=nt?'#1a237e':'#87CEEB';x.fillRect(0,0,2400,360);x.fillStyle=nt?'#2e7d32':'#66bb6a';x.fillRect(0,360,2400,1040);
+x.fillStyle='#37474f';x.fillRect(0,580,2400,75);x.fillRect(800,360,75,1040);x.fillRect(1600,360,75,1040);x.fillRect(0,1050,2400,75);
+x.fillStyle='#fff0f5';x.fillRect(250,200,400,160);x.fillStyle='#ff69b4';x.fillRect(235,175,430,26);x.fillStyle='#fff';x.fillText('SAKURA SCHOOL (ចូលរៀន)',450,192);x.fillStyle='#8d6e63';x.fillRect(425,295,50,65);
+  
