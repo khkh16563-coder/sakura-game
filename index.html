@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sakura School 2D</title>
+<style>
+*{box-sizing:border-box;user-select:none;margin:0;padding:0}body{overflow:hidden;background:#52b788;font-family:sans-serif;touch-action:none}canvas{display:block;width:100vw;height:100vh}
+#rot{display:none;position:fixed;inset:0;background:#1a1a2e;color:#fff;z-index:99;justify-content:center;align-items:center}@media(orientation:portrait){#rot{display:flex}}
+#top{position:fixed;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;z-index:10;pointer-events:none}
+.pnl{background:rgba(0,0,0,.75);color:#fff;padding:5px 8px;border-radius:10px;pointer-events:auto;display:flex;gap:4px;align-items:center;font-size:12px}
+input{width:55px;padding:3px;border-radius:5px;border:none;font-size:12px}button{background:#ff477e;color:#fff;border:none;padding:4px 7px;border-radius:7px;font-weight:bold;font-size:11px}
+#warp{position:fixed;top:38px;left:6px;display:flex;gap:4px;flex-wrap:wrap;z-index:10}
+#joy{position:fixed;bottom:18px;left:18px;width:100px;height:100px;background:rgba(255,255,255,.25);border:2px solid #fff;border-radius:50%;z-index:10}
+#stk{position:absolute;top:29px;left:29px;width:38px;height:38px;background:#ff477e;border-radius:50%;pointer-events:none}
+#act{position:fixed;bottom:15px;right:15px;display:grid;grid-template-columns:repeat(2,56px);gap:7px;z-index:10}
+.ab{width:56px;height:56px;border-radius:50%;font-size:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;border:2px solid #fff}
+#shop{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:12px;border-radius:12px;z-index:50;width:240px;text-align:center}
+.si{display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:5px;background:#f1f3f5;border-radius:7px;font-size:12px}
+</style>
+<script src="https://unpkg.com"></script>
+</head>
+<body>
+<div id="rot"><h2>🔄 បង្វិលទូរស័ព្ទផ្តេក</h2></div>
+<div id="top"><div class="pnl">💰$<b id="mon">500</b> ❤️<b id="hp">100</b></div><div class="pnl">ID:<b id="mid">...</b><button onclick="cp()">Copy</button><input id="fid" placeholder="IDមិត្ត"><button onclick="cf()">រួម</button><button style="background:#3a86ff" onclick="document.documentElement.requestFullscreen()">ពេញ</button></div></div>
+<div id="warp"><button onclick="wp(1500,720)">🏫សាលា</button><button onclick="wp(590,1450)">🏠ផ្ទះ</button><button onclick="wp(1460,1450)">🍰នំ</button><button onclick="wp(1960,1450)">👗អាវ</button><button onclick="wp(2380,1450)">🏎️ឡាន</button><button onclick="wp(2500,650)">🏯Yakuza</button></div>
+<div id="joy"><div id="stk"></div></div>
+<div id="act"><button class="ab" style="background:#ffbe0b;color:#000" onclick="p.d=!p.d;p.s=false">💃<br>រាំ</button><button class="ab" style="background:#fb5607" onclick="atk()">👊<br>វាយ</button><button class="ab" style="background:#06d6a0;color:#000" onclick="inter()">💬<br>ទិញ/ចូល</button><button class="ab" style="background:#8338ec" onclick="tCar()">🚗<br>ឡាន</button></div>
+<div id="shop"><h3 id="stitle" style="color:#ff477e;margin-bottom:6px"></h3><div id="sitems"></div><button style="margin-top:6px;background:#6c757d;width:100%" onclick="document.getElementById('shop').style.display='none'">បិទ</button></div>
+<canvas id="c"></canvas>
+<script>
+  const c=document.getElementById('c'),x=c.getContext('2d'),rs=()=>{c.width=innerWidth;c.height=innerHeight};addEventListener('resize',rs);rs();
+const M=3000,p={x:1500,y:720,sp:5,m:500,h:100,o:'#1d3557',hr:'#2b2d42',d:false,ic:false,s:false,at:0},f={on:false,x:1550,y:720,o:'#e63946',hr:'#ffb703',d:false,ic:false},car={x:1640,y:750,col:'#ff006e',sp:10,ang:0};
+const shops=[{n:'🏫 SAKURA SCHOOL',x:1220,y:300,w:560,h:330,c:'#fff3b0',b:'#d90429',dx:1450,dy:622},{n:'🍰 ហាងនំ',x:1330,y:1200,w:260,h:210,c:'#ffe5ec',b:'#ff4d6d',dx:1420,dy:1402},{n:'👗 ហាងអាវ',x:1830,y:1200,w:260,h:210,c:'#f3d5ff',b:'#7b2cbf',dx:1920,dy:1402},{n:'🏎️ ហាងឡាន',x:2230,y:1200,w:280,h:210,c:'#caf0f8',b:'#0077b6',dx:2330,dy:1402},{n:'🏠 ផ្ទះ',x:460,y:1200,w:260,h:210,c:'#fff1e6',b:'#fb6f92',dx:550,dy:1402}];
+const npcs=[{n:'គ្រូ',x:1500,y:360,o:'#2a9d8f',hr:'#1d3557',r:'t',hp:100},{n:'លក់នំ',x:1460,y:1260,o:'#ff758f',hr:'#590d22',r:'s',st:'cake',hp:100},{n:'លក់អាវ',x:1960,y:1260,o:'#9d4edd',hr:'#240046',r:'s',st:'cloth',hp:100},{n:'លក់ឡាន',x:2370,y:1260,o:'#0096c7',hr:'#03045e',r:'s',st:'car',hp:100},{n:'Yakuza',x:2500,y:650,o:'#000',hr:'#6c757d',r:'yk',vx:1,hp:150}];
+let px=0,py=0,pan=false,lx=0,ly=0;c.addEventListener('touchstart',e=>{pan=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY});c.addEventListener('touchmove',e=>{if(!pan)return;px-=e.touches[0].clientX-lx;py-=e.touches[0].clientY-ly;lx=e.touches[0].clientX;ly=e.touches[0].clientY});c.addEventListener('touchend',()=>pan=false);
+function wp(nx,ny){px=0;py=0;p.s=false;p.x=nx;p.y=ny;if(p.ic){car.x=nx;car.y=ny}}
+function atk(){p.at=15;p.d=false;p.s=false;npcs.forEach(n=>{if(Math.hypot(p.x-n.x,p.y-n.y)<80&&n.hp>0){n.hp-=50;if(n.hp<=0&&n.r==='yk'){p.m+=300;ui()}}})}
+function tCar(){p.s=false;if(!p.ic&&Math.hypot(p.x-car.x,p.y-car.y)<85)p.ic=true;else if(p.ic){p.ic=false;p.x=car.x+50;p.y=car.y}}
+function inter(){for(let n of npcs)if(n.r==='s'&&Math.hypot(p.x-n.x,p.y-n.y)<100)return openS(n.st);if(p.x>1230&&p.x<1770&&p.y>310&&p.y<620){p.s=!p.s;return}if(p.x>460&&p.x<720&&p.y>1200&&p.y<1410){p.h=100;ui();alert('💤 ឈាមពេញ 100%!')}}
+function openS(t){const m=document.getElementById('shop'),tl=document.getElementById('stitle'),it=document.getElementById('sitems');it.innerHTML='';m.style.display='block';const add=(lb,pr,fn)=>{const d=document.createElement('div');d.className='si';d.innerHTML=`<span>${lb}</span><button>$${pr}</button>`;d.querySelector('button').onclick=()=>{if(p.m>=pr){p.m-=pr;fn();ui();m.style.display='none'}else alert('ខ្វះលុយ!')};it.appendChild(d)};if(t==='cake'){tl.innerText='🍰 ហាងនំ';add('នំខេក +50HP',50,()=>p.h=Math.min(100,p.h+50))}if(t==='cloth'){tl.innerText='👗 ហាងអាវ';add('ឈុតផ្កាឈូក',150,()=>p.o='#ff477e');add('ឈុតខៀវ',200,()=>p.o='#00b4d8')}if(t==='car'){tl.innerText='🏎️ ហាងឡាន';add('ឡានមាស',400,()=>{car.col='#ffb703';car.sp=14})}}
+function ui(){document.getElementById('mon').innerText=p.m;document.getElementById('hp').innerText=p.h}
+const jz=document.getElementById('joy'),js=document.getElementById('stk');let jx=0,jy=0,ja=false;jz.addEventListener('touchstart',e=>{e.stopPropagation();ja=true;mj(e.targetTouches[0])});jz.addEventListener('touchmove',e=>{e.stopPropagation();if(ja)mj(e.targetTouches[0])});jz.addEventListener('touchend',e=>{e.stopPropagation();ja=false;jx=0;jy=0;js.style.transform='translate(0,0)'});
+function mj(t){if(!t)return;const r=jz.getBoundingClientRect(),dx=t.clientX-(r.left+50),dy=t.clientY-(r.top+50),d=Math.min(35,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);jx=Math.cos(a)*d/35;jy=Math.sin(a)*d/35;js.style.transform=`translate(${jx*26}px,${jy*26}px)`}
+  const sid=Math.floor(10000+Math.random()*90000).toString();let peer=null,conn=null;try{peer=new Peer('sk2d-'+sid);peer.on('open',()=>document.getElementById('mid').innerText=sid);peer.on('connection',sc)}catch(e){document.getElementById('mid').innerText=sid}
+function cf(){const v=document.getElementById('fid').value.trim();if(v&&peer)sc(peer.connect('sk2d-'+v))}
+function sc(cn){conn=cn;conn.on('open',()=>{f.on=true;alert('🟢 ភ្ជាប់ជោគជ័យ!')});conn.on('data',d=>{f.on=true;f.x=d.x;f.y=d.y;f.o=d.o;f.d=d.d;f.ic=d.ic})}
+function cp(){if(navigator.clipboard)navigator.clipboard.writeText(sid);alert('ID: '+sid)}
+function dChar(cx,cy,o,hr,nm,d,at,s,tk){const b=d?Math.sin(tk*.4)*6:0;x.save();x.translate(cx,cy+b);x.fillStyle='#ffdbac';if(s){x.fillRect(-10,10,8,8);x.fillRect(2,10,8,8)}else{x.fillRect(-7,8,5,14);x.fillRect(2,8,5,14)}x.fillStyle=o;x.fillRect(-11,-8,22,20);x.fillStyle='#ffdbac';if(d){x.fillRect(-18,-14+Math.sin(tk*.5)*6,6,14);x.fillRect(12,-14-Math.sin(tk*.5)*6,6,14)}else if(at>0)x.fillRect(10,-6,18,6);else{x.fillRect(-15,-6,5,14);x.fillRect(10,-6,5,14)}x.beginPath();x.arc(0,-18,13,0,7);x.fill();x.fillStyle=hr;x.beginPath();x.arc(0,-21,14,Math.PI,7);x.fill();x.fillStyle='#000';x.fillRect(-5,-18,3,4);x.fillRect(3,-18,3,4);x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText(nm,0,-36);x.restore()}
+let tk=0;function loop(){requestAnimationFrame(loop);tk++;if(Math.abs(jx)>.1||Math.abs(jy)>.1){p.d=false;p.s=false;px*=.85;py*=.85;if(p.ic){car.x=Math.max(50,Math.min(M-50,car.x+jx*car.sp));car.y=Math.max(50,Math.min(M-50,car.y+jy*car.sp));car.ang=Math.atan2(jy,jx);p.x=car.x;p.y=car.y}else{p.x=Math.max(30,Math.min(M-30,p.x+jx*p.sp));p.y=Math.max(30,Math.min(M-30,p.y+jy*p.sp))}}if(p.at>0)p.at--;x.clearRect(0,0,c.width,c.height);x.save();x.translate(-(p.x-c.width/2+px),-(p.y-c.height/2+py));x.fillStyle='#52b788';x.fillRect(0,0,M,M);x.fillStyle='#495057';x.fillRect(1420,630,160,M-630);x.fillRect(0,1480,M,140);x.fillRect(0,680,M,120);shops.forEach(s=>{x.fillStyle=s.c;x.fillRect(s.x,s.y,s.w,s.h);x.strokeStyle=s.b;x.lineWidth=6;x.strokeRect(s.x,s.y,s.w,s.h);x.fillStyle='#ffd166';x.fillRect(s.dx,s.dy,85,14);x.fillStyle=s.b;x.font='bold 14px sans-serif';x.textAlign='center';x.fillText(s.n,s.x+s.w/2,s.y-10)});x.fillStyle='#1b4332';x.fillRect(1400,315,200,20);x.fillStyle='#bc6c25';for(let r=0;r<2;r++)for(let cl=0;cl<4;cl++)x.fillRect(1310+cl*105,430+r*70,65,32);x.fillStyle='#2b2d42';x.fillRect(2350,350,320,250);x.fillStyle='#fff';x.fillText('🏯 YAKUZA',2510,335);npcs.forEach(n=>{if(n.hp<=0)return;if(n.vx){n.x+=n.vx;if(n.x>1750||n.x<1300)n.vx*=-1}dChar(n.x,n.y,n.o,n.hr,n.n,false,0,false,tk)});x.save();x.translate(car.x,car.y);x.rotate(car.ang);x.fillStyle=car.col;x.fillRect(-40,-22,80,44);x.fillStyle='#caf0f8';x.fillRect(8,-17,16,34);x.restore();if(!p.ic)dChar(p.x,p.y,p.o,p.hr,'ខ្ញុំ',p.d,p.at,p.s,tk);if(f.on&&!f.ic)dChar(f.x,f.y,f.o,f.hr,'មិត្តភក្តិ',f.d,0,false,tk);x.restore();if(conn&&conn.open)conn.send({x:p.x,y:p.y,o:p.o,d:p.d,ic:p.ic})}loop();
+</script>
+</body>
+</html>
