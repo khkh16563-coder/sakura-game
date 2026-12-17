@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sakura School Multiplayer</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background: #87CEEB; font-family: sans-serif; }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        #rotate-warning {
+            display: none; position: fixed; inset: 0; background: #ff69b4; color: white; z-index: 9999;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px;
+        }
+        @media screen and (orientation: portrait) { #rotate-warning { display: flex; } }
+
+        #top-bar {
+            position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
+            display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+        }
+        .panel {
+            background: rgba(0, 0, 0, 0.7); color: white; padding: 8px 12px;
+            border-radius: 12px; pointer-events: auto; font-size: 13px;
+        }
+        #id-panel input { padding: 4px 8px; border-radius: 6px; border: none; width: 105px; font-size: 12px; }
+        #id-panel button { padding: 4px 10px; border-radius: 6px; border: none; background: #ff4081; color: white; font-weight: bold; }
+        #my-id-text { color: #00ff88; font-weight: bold; text-decoration: underline; cursor: pointer; }
+
+        #chat-panel { width: 250px; }
+        #chat-messages { height: 60px; overflow-y: auto; font-size: 12px; margin-bottom: 5px; display: flex; flex-direction: column; gap: 2px; }
+        #chat-input-box { display: flex; gap: 5px; }
+        #chat-input { flex: 1; padding: 4px 8px; border-radius: 6px; border: none; font-size: 12px; }
+        #send-btn { background: #ff4081; color: white; border: none; border-radius: 6px; padding: 4px 10px; }
+
+        #controls-layer {
+            position: fixed; bottom: 15px; left: 20px; right: 20px; z-index: 10;
+            display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+        }
+        #joystick-zone {
+            width: 105px; height: 105px; background: rgba(255, 255, 255, 0.3);
+            border: 2px solid white; border-radius: 50%; position: relative; pointer-events: auto; touch-action: none;
+        }
+        #joystick-knob {
+            width: 42px; height: 42px; background: #ff69b4; border-radius: 50%; position: absolute; top: 30px; left: 30px;
+        }
+        #action-buttons { display: flex; gap: 10px; pointer-events: auto; }
+        .act-btn {
+            width: 56px; height: 56px; border-radius: 50%; border: 2px solid white;
+            color: white; font-weight: bold; font-size: 11px; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .act-btn:active { transform: scale(0.92); }
+        #btn-car { background: #2196F3; }
+        #btn-outfit { background: #E91E63; }
+        #btn-fly { background: #FF9800; }
+        #btn-jump { background: #4CAF50; }
+    </style>
+</head>
+<body>
+
+    <div id="rotate-warning">
+        <h2>📱 សូមបង្វិលទូរស័ព្ទរបស់អ្នកឲ្យផ្តេក</h2>
+        <p>ហ្គេមនេះដំណើរការក្នុងទម្រង់អេក្រង់ផ្តេក (Landscape)</p>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="top-bar">
+        <div class="panel" id="id-panel">
+            <div>ID របស់អ្នក: <span id="my-id-text" onclick="copyID()">កំពុងភ្ជាប់...</span></div>
+            <div style="margin-top: 5px;">
+                <input type="text" id="friend-id-input" placeholder="វាយ ID មិត្តភក្តិ...">
+                <button onclick="connectToFriend()">ចូលលេង</button>
+            </div>
+            <div id="status-text" style="margin-top: 4px; font-size: 11px; color: #ffd700;">ស្ថានភាព៖ លេងម្នាក់ឯង</div>
+        </div>
+
+        <div class="panel" id="chat-panel">
+            <div id="chat-messages">
+                <div style="color: #88ff88;">ប្រព័ន្ធ៖ សូមស្វាគមន៍មកកាន់សាលា Sakura!</div>
+            </div>
+            <div id="chat-input-box">
+                <input type="text" id="chat-input" placeholder="សរសេរសារ...">
+                <button id="send-btn" onclick="sendChat()">ផ្ញើ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls-layer">
+        <div id="joystick-zone"><div id="joystick-knob"></div></div>
+        <div id="action-buttons">
+            <button class="act-btn" id="btn-car" onclick="toggleCar()">ជិះឡាន</button>
+            <button class="act-btn" id="btn-outfit" onclick="changeOutfit()">ប្តូរឈុត</button>
+            <button class="act-btn" id="btn-fly" onclick="toggleFly()">ហោះ</button>
+            <button class="act-btn" id="btn-jump" onclick="jump()">លោត</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // តួអង្គ និងវត្ថុក្នុងហ្គេម
+        const outfits = ['#1e3f66', '#ff1493', '#9c27b0', '#00bcd4', '#ff9800'];
+        let outfitIdx = 0;
+
+        const player = { x: 400, y: 300, z: 0, vz: 0, dir: 1, color: outfits[0], inCar: false, flying: false };
+        const car = { x: 520, y: 310, dir: 1 };
+        const friend = { active: false, x: 450, y: 300, z: 0, color: '#00e676', name: 'មិត្តភក្តិ' };
+
+        // ដើមផ្កាសាគូរ៉ា និងអគារ
+        const trees = [
+            { x: 150, y: 220 }, { x: 280, y: 220 }, { x: 650, y: 220 }, { x: 780, y: 220 },
+            { x: 180, y: 450 }, { x: 720, y: 450 }
+        ];
+
+        // ប្រព័ន្ធបញ្ជា Joystick
+        let moveX = 0, moveY = 0;
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        let joyActive = false;
+
+        joyZone.addEventListener('touchstart', e => { joyActive = true; handleJoy(e.touches[0]); });
+        joyZone.addEventListener('touchmove', e => { if (joyActive) handleJoy(e.touches[0]); });
+        joyZone.addEventListener('touchend', () => {
+            joyActive = false; moveX = 0; moveY = 0;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+        });
+
+        function handleJoy(t) {
+            const r = joyZone.getBoundingClientRect();
+            const dx = t.clientX - (r.left + r.width / 2);
+            const dy = t.clientY - (r.top + r.height / 2);
+            const dist = Math.min(Math.hypot(dx, dy), 32);
+            const ang = Math.atan2(dy, dx);
+            joyKnob.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+            moveX = (Math.cos(ang) * dist) / 32;
+            moveY = (Math.sin(ang) * dist) / 32;
+            if (moveX > 0.1) player.dir = 1;
+            if (moveX < -0.1) player.dir = -1;
+        }
+
+        function toggleCar() {
+            player.inCar = !player.inCar;
+            document.getElementById('btn-car').innerText = player.inCar ? 'ចុះឡាន' : 'ជិះឡាន';
+            if (player.inCar) { player.flying = false; player.z = 0; }
+            else { player.x = car.x - 40; player.y = car.y; }
+        }
+
+        function changeOutfit() {
+            outfitIdx = (outfitIdx + 1) % outfits.length;
+            player.color = outfits[outfitIdx];
+            sendSync();
+        }
+
+        function toggleFly() {
+            if (player.inCar) return;
+            player.flying = !player.flying;
+            document.getElementById('btn-fly').innerText = player.flying ? 'ចុះដី' : 'ហោះ';
+            if (player.flying) player.z = 45;
+        }
+
+        function jump() {
+            if (player.inCar) return;
+            if (player.flying) { player.z += 20; return; }
+            if (player.z === 0) player.vz = 9;
+        }
+
+        // ប្រព័ន្ធ Multiplayer (WebSocket ឥតគិតថ្លៃ)
+        const myId = 'SK' + Math.floor(1000 + Math.random() * 9000);
+        let targetFriendId = '';
+        let ws = null;
+
+        function initNetwork() {
+            // ប្រើ Server សាធារណៈសម្រាប់បញ្ជូនទិន្នន័យភ្លាមៗ
+            ws = new WebSocket('wss://https://socketsbay.com');
+            ws.onopen = () => {
+                document.getElementById('my-id-text').innerText = myId;
+            };
+            ws.onerror = () => {
+                // បង្ហាញ ID ទោះបីអ៊ីនធឺណិតយឺត
+                document.getElementById('my-id-text').innerText = myId;
+            };
+            ws.onmessage = (e) => {
+                try {
+                    const data = JSON.parse(e.data);
+                    if (data.app !== 'sakura_kh') return;
+                    if (data.to === myId || (targetFriendId && data.from === targetFriendId)) {
+                        if (data.type === 'join') {
+                            targetFriendId = data.from;
+                            friend.active = true;
+                            updateStatus('បានភ្ជាប់ជាមួយ ' + data.from);
+                            addChat('ប្រព័ន្ធ', data.from + ' បានចូលលេងជាមួយហើយ!');
+                            sendSync();
+                        } else if (data.type === 'sync') {
+                            friend.active = true;
+                            friend.x = data.x; friend.y = data.y; friend.z = data.z; friend.color = data.color;
+                        } else if (data.type === 'chat') {
+                            addChat(data.from, data.msg);
+                        }
+                    }
+                } catch (err) {}
+            };
+        }
+        initNetwork();
+
+        function connectToFriend() {
+            const val = document.getElementById('friend-id-input').value.trim().toUpperCase();
+            if (!val || val === myId) return;
+            targetFriendId = val;
+            friend.active = true;
+            updateStatus('កំពុងលេងជាមួយ ' + targetFriendId);
+  
